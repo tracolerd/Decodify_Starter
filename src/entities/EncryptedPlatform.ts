@@ -2,15 +2,12 @@ import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import type { GameScene } from '@/scenes/GameScene';
 import type { PulseTarget } from '@/systems/decodePulse';
-
-export const ENCRYPTED_PLATFORM_DURATION_MS = 4000;
+import { EncryptedPlatformLifecycle } from '@/systems/encryptedPlatformLifecycle';
 
 export class EncryptedPlatform extends Phaser.Physics.Arcade.Image implements PulseTarget {
   declare body: Phaser.Physics.Arcade.Body;
-  override active = false;
-  private expiry?: Phaser.Time.TimerEvent;
   private warning?: Phaser.Time.TimerEvent;
-  private disposed = false;
+  private lifecycle: EncryptedPlatformLifecycle;
 
   constructor(private game: GameScene, x: number, y: number, width = 128) {
     super(game, x, y, 'platform');
@@ -23,37 +20,36 @@ export class EncryptedPlatform extends Phaser.Physics.Arcade.Image implements Pu
     this.body.setSize(width, 18);
     this.body.setOffset((96 - width) / 2, 3);
     this.body.enable = false;
+    this.lifecycle = new EncryptedPlatformLifecycle(
+      {
+        schedule: (delay, callback) => game.time.delayedCall(delay, callback),
+        cancel: (handle) => (handle as Phaser.Time.TimerEvent).remove(false),
+      },
+      {
+        setCollision: (enabled) => { this.body.enable = enabled; },
+        isOccupied: () => this.intersectsPlayer(),
+        onExpired: () => {
+          this.setAlpha(0.25).setTint(0x35d8e6);
+          this.game.tweens.killTweensOf(this);
+        },
+      },
+    );
     this.on('destroy', this.cleanup, this);
     game.events.once('shutdown', this.cleanup, this);
   }
 
   activate(): void {
-    if (this.disposed) return;
-    this.expiry?.remove(false);
+    this.lifecycle.activate();
     this.warning?.remove(false);
-    this.active = true;
-    this.body.enable = true;
     this.setAlpha(1).clearTint();
     this.setTint(0x67f5ff);
-    this.warning = this.game.time.delayedCall(ENCRYPTED_PLATFORM_DURATION_MS - 900, () => {
-      if (!this.active || this.disposed) return;
+    this.warning = this.game.time.delayedCall(3100, () => {
+      if (!this.active) return;
       this.scene.tweens.add({ targets: this, alpha: 0.42, duration: 120, yoyo: true, repeat: 4 });
     });
-    this.expiry = this.game.time.delayedCall(ENCRYPTED_PLATFORM_DURATION_MS, () => this.expire());
   }
 
-  private expire(): void {
-    this.expiry = undefined;
-    if (!this.active || this.disposed) return;
-    if (this.intersectsPlayer()) {
-      this.expiry = this.game.time.delayedCall(100, () => this.expire());
-      return;
-    }
-    this.active = false;
-    this.body.enable = false;
-    this.setAlpha(0.25).setTint(0x35d8e6);
-    this.game.tweens.killTweensOf(this);
-  }
+  get activated(): boolean { return this.lifecycle?.isActive ?? false; }
 
   private intersectsPlayer(): boolean {
     const playerBody = this.game.player?.body;
@@ -63,9 +59,7 @@ export class EncryptedPlatform extends Phaser.Physics.Arcade.Image implements Pu
   }
 
   private cleanup(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.expiry?.remove(false);
+    this.lifecycle?.cleanup();
     this.warning?.remove(false);
     this.game.tweens.killTweensOf(this);
     this.off('destroy', this.cleanup, this);

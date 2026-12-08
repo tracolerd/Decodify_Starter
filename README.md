@@ -1,8 +1,14 @@
-# Decodify: Decode December Online Preliminary Starter
+# DECODIFY: THE LAST PATCH
+
+**Rewrite Reality. Compile Your Escape.**
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+The simulation is corrupted. Rewrite its broken paths, decode vanished platforms, and reach the exit before each patch expires. Decode Pulse activates nearby encrypted platforms for four seconds; press **E** or **X**, or tap the pulse button on touch controls.
+
+World 1 preserves the starter stages. World 2 adds **2-1 THE LOST MEMORY**, a pulse tutorial with an Oracle hint and compulsory encoded bridge, and **2-2 THE CORRUPTED CORE**, a distinct two-stage timing puzzle combining encrypted landings, a moving shard, and a hazard corridor. Both are playable from Level Select and progress in order.
+
+Existing features include three lives, coins, stompable enemies, springs, moving platforms, NPC dialogue, a level validator, and a live physics tuning panel.
 
 ## Prerequisites and quickstart
 
@@ -25,13 +31,22 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
+| Decode Pulse | `E` or `X` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen move, jump, and Decode Pulse controls automatically. This submission has no implemented AI feature and no network dependency in gameplay. The optional AI client remains unused; the game and authored levels work offline. The game currently ships without audio.
+
+## Story and levels
+
+You are the last patch in a collapsing simulation. Decode Pulse rewrites nearby encrypted platforms into visible, solid footing for a short time. The cyan scan ring shows its 140-pixel reach; platforms warn with a visual flicker before expiring. In **2-1 THE LOST MEMORY**, an Oracle teaches the pulse across a required bridge. In **2-2 THE CORRUPTED CORE**, solve two separated pulse windows around a moving platform while avoiding spikes.
+
+## Credits
+
+The current character and game textures are generated in `src/core/textures.ts`; there are no third-party art or audio assets in the shipped levels. Optional PNG examples in `public/assets/` are starter examples. Credit any third-party asset you add and include its license here.
 
 ## Hackathon rules and judging
 
@@ -54,7 +69,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **1-1 "First Steps", 1-2 "The Toolkit", 2-1 "THE LOST MEMORY", and 2-2 "THE CORRUPTED CORE"**, plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
@@ -73,7 +88,7 @@ src/
   content/                hero spec + custom entity registrations
   data/legend.ts          map character -> tile kind rules
   entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
-  levels/                 worlds.ts + world1/*.json
+  levels/                 worlds.ts + world1/*.json + world2/*.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
   systems/                input, save, run state, level builder
   ui/                     Button, TuningPanel, TouchControls
