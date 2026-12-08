@@ -8,6 +8,7 @@ import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import { EncryptedPlatform } from '@/entities/EncryptedPlatform';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -15,6 +16,7 @@ import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
+import { DECODE_PULSE_RADIUS, inPulseRange, PulseCooldown } from '@/systems/decodePulse';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
@@ -51,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
+  private pulseCooldown = new PulseCooldown();
 
   constructor() {
     super(SCENES.GAME);
@@ -68,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
+    this.pulseCooldown.reset();
     gameState.startLevel(def.id);
     input.clearTransient();
 
@@ -108,6 +112,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    this.events.once('shutdown', () => { this.pulseCooldown.reset(); });
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -125,6 +130,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
 
     this.player.update(time, delta);
+    if (input.consumePulse()) this.decodePulse(time);
     this.carryRiders();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
@@ -187,6 +193,18 @@ export class GameScene extends Phaser.Scene {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
+  }
+
+  private decodePulse(now: number): void {
+    if (!this.pulseCooldown.tryActivate(now)) return;
+    const ring = this.add.circle(this.player.x, this.player.y, 8, 0x31e6f2, 0.12)
+      .setStrokeStyle(3, 0x71f7ff, 0.95).setDepth(DEPTH.effects);
+    this.tweens.add({ targets: ring, radius: DECODE_PULSE_RADIUS, alpha: 0, duration: 250,
+      onComplete: () => ring.destroy() });
+    for (const child of this.groups.platforms.getChildren()) {
+      if (child instanceof EncryptedPlatform && inPulseRange(this.player, child)) child.activate();
+    }
+    this.cameras.main.shake(70, 0.0015);
   }
 
   /* ------------------------------------------------------- interaction */

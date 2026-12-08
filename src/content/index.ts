@@ -1,5 +1,6 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
+import { EncryptedPlatform } from '@/entities/EncryptedPlatform';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
@@ -34,6 +35,10 @@ registerEntity('platform.moving', (scene, spec) => {
     speed: Number(spec.speed ?? 80),
   });
 });
+
+registerEntity('platform.encrypted', (scene, spec) =>
+  new EncryptedPlatform(scene, spec.x, spec.y, Number(spec.width ?? 128)),
+);
 
 registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {

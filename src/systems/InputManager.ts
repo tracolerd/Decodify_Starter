@@ -10,12 +10,15 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const PULSE_KEYS = ['KeyE', 'KeyX'];
+const PULSE_CODES = new Set(PULSE_KEYS);
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS, ...PULSE_KEYS]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
+  private pulseQueued = false;
   private touch = { left: false, right: false, jump: false };
 
   constructor() {
@@ -26,15 +29,25 @@ class InputManager {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if (PULSE_CODES.has(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) this.pulseQueued = true;
+      return;
+    }
     if (CAPTURED.has(event.code)) {
       event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (PULSE_KEYS.includes(event.code)) this.pulseQueued = true;
     }
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
+    if (PULSE_CODES.has(event.code)) {
+      event.preventDefault();
+      return;
+    }
     if (CAPTURED.has(event.code)) {
       event.preventDefault();
       this.held.delete(event.code);
@@ -73,8 +86,18 @@ class InputManager {
     return true;
   }
 
+  consumePulse(): boolean {
+    const queued = this.pulseQueued;
+    this.pulseQueued = false;
+    return queued;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'pulse', down: boolean): void {
+    if (action === 'pulse') {
+      if (down) this.pulseQueued = true;
+      return;
+    }
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
   }
@@ -82,6 +105,7 @@ class InputManager {
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.pulseQueued = false;
   }
 
   destroy(): void {
